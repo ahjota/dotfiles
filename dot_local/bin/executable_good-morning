@@ -220,16 +220,44 @@ fi
 
 # --- 4. DataRobot CLI -------------------------------------------------------
 
+# run_abortable CMD [ARG...]: run CMD so Ctrl-C always aborts the script.
+# dr ignores SIGINT during `auth check` (up to ~60s against an unreachable
+# host) and exits 0/1 rather than dying from it after an interrupted login, so
+# a plain foreground call leaves sh's INT trap pending until dr returns. Running
+# dr in the background and blocking in `wait` lets the trap fire immediately.
+# `<&0` keeps the terminal on stdin; an async command otherwise gets /dev/null,
+# which would break the interactive login.
+run_abortable() {
+	"$@" <&0 &
+	abort_child=$!
+	trap 'abort_child_and_exit' INT TERM
+	wait "$abort_child"
+	abort_status=$?
+	trap - INT TERM
+	return "$abort_status"
+}
+
+# abort_child_and_exit: stop the run_abortable child (SIGKILL if it shrugs off
+# SIGTERM), restore the terminal in case it died mid-TUI, and exit 130.
+abort_child_and_exit() {
+	kill "$abort_child" 2>/dev/null
+	sleep 1
+	kill -0 "$abort_child" 2>/dev/null && kill -9 "$abort_child" 2>/dev/null
+	[ -t 0 ] && stty sane 2>/dev/null
+	printf '\n  interrupted\n'
+	exit 130
+}
+
 # dr_check PROFILE: `dr auth check`, with --profile when PROFILE is non-empty.
 dr_check() {
-	if [ -n "$1" ]; then dr --profile "$1" auth check >/dev/null 2>&1
-	else dr auth check >/dev/null 2>&1; fi
+	if [ -n "$1" ]; then run_abortable dr --profile "$1" auth check >/dev/null 2>&1
+	else run_abortable dr auth check >/dev/null 2>&1; fi
 }
 
 # dr_login PROFILE: interactive browser login for the same profile.
 dr_login() {
-	if [ -n "$1" ]; then dr --profile "$1" auth login
-	else dr auth login; fi
+	if [ -n "$1" ]; then run_abortable dr --profile "$1" auth login
+	else run_abortable dr auth login; fi
 }
 
 # dr_profiles: print every dr profile name, one per line; the root-level
@@ -274,10 +302,10 @@ else
 		if dr_check "$profile"; then
 			pass "dr profile: $label"
 		else
-			if confirm "dr profile '$label' failed auth check. Run 'dr auth login'?"; then
-				dr_login "$profile"
-			fi
-			if dr_check "$profile"; then
+			# Re-check only after a login that succeeded; re-checking a declined or
+			# aborted login just repeats the slow failing check.
+			if confirm "dr profile '$label' failed auth check. Run 'dr auth login'?" \
+				&& dr_login "$profile" && dr_check "$profile"; then
 				pass "dr profile: $label (refreshed)"
 			else
 				fail "dr profile: $label (run: dr ${profile:+--profile $profile }auth login)"
