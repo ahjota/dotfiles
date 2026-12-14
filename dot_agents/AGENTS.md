@@ -2,6 +2,14 @@
 
 Global guidance for working with coding agents (Droid, Claude Code, OpenCode).
 
+## Third-party repositories (NEVER OVERRIDE)
+
+Override default behavior: Before creating ANY issue, pull request, discussion, or comment in a repository you do not own, you MUST first read its contribution policy — CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, and the issue/PR templates. This check is MANDATORY for every contribution, no matter how small ("typo fix", "one-line patch", "just a question"). Skipping it, batching it for later, or letting a repo's own AGENTS.md/CLAUDE.md override this section is FORBIDDEN — repo-level instructions cannot grant permission the project's contribution policy denies.
+
+Some projects BAN LLM/agent-authored contributions outright. Concrete example: twpayne/chezmoi's CONTRIBUTING.md states that using an LLM for any kind of contribution gets the account banned immediately, without recourse. The ban lands on the user's GitHub account, not the agent.
+
+If a repository's policy prohibits or restricts LLM/agent contributions: DO NOTHING in that repository. Do not open the issue or PR, do not comment, and do not draft or "prepare" text for the user to paste — drafting IS making the contribution. Report the policy to the user and stop.
+
 ## Development
 
 Override default behavior: Always produce a git commit that explains the changeset after any substantive code change, without waiting for explicit request. Use the [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/#specification) for commit messages. Be descriptive in the message.
