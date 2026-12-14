@@ -241,7 +241,7 @@ plain file on non-work machines and an encrypted work version, use
 ```
 # .chezmoiignore
 {{- if .work }}.pip/pip.conf{{- end }}        # ignore plain on work machines
-{{- if not .work }}.pip/pip.conf{{- end }}    # ignore encrypted on non-work
+{{- if not .work }}.pip/pip.conf.age{{- end }} # ignore encrypted on non-work (see note)
 ```
 
 - `dot_pip/pip.conf` — plain static file, basic config, no work content.
@@ -249,6 +249,19 @@ plain file on non-work machines and an encrypted work version, use
 
 Since `.chezmoiignore` removes one before the other is active, there is no
 target conflict.
+
+**Encrypted target names are config-dependent.** The encryption suffix is
+stripped only when encryption is configured, so on non-work machines (no
+age config) the encrypted source computes to a *suffixed* target — e.g.
+`encrypted_private_dot_pypirc.age` targets `~/.pypirc.age`, not
+`~/.pypirc`. Ignore entries for the encrypted side must use the suffixed
+name, as in the example above; the plain name silently never matches
+there. On work machines the suffix is stripped and the plain name is the
+real target, but the non-work block is inactive (`.work` is true), so
+listing both names is safe. `.pypirc` itself hit this: the plain-name
+entry never matched, and every `chezmoi apply` on a non-work machine
+failed with `.pypirc.age: encryption not configured` until the suffixed
+entry was added.
 
 ### When to use this over Patterns 1-2
 

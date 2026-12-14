@@ -12,6 +12,11 @@ README.md
 LICENSE
 scripts
 
+# Developer documentation (runbooks like docs/work-dotfiles.md) is
+# repo-internal reference; it must never deploy into ~/ (previously
+# wrote ~/docs/work-dotfiles.md on every chezmoi apply).
+docs
+
 # Transient backups (e.g. pre-reset copies of agent prompt files) live in
 # the repo's gitignored tmp/ dir; they must never deploy into ~/tmp.
 tmp/*.bak
@@ -69,8 +74,16 @@ Library/Preferences
 # .pypirc holds work PyPI credentials and is stored age-encrypted
 # (docs/work-dotfiles.md Pattern 4). Non-work machines have no age key
 # and must never attempt decryption.
+#
+# The pattern must use the .age-suffixed name: with no encryption
+# configured (non-work machines), chezmoi cannot know the suffix is an
+# encryption suffix, so the computed target is ~/.pypirc.age, not
+# ~/.pypirc — the plain name silently never matches there. Keep both
+# entries: on work machines the suffix is stripped, but this block is
+# inactive there (.work is true), so the plain name is future-proofing.
 {{- if not .work }}
 .pypirc
+.pypirc.age
 {{- end }}
 
 # Ignore iTerm2 preferences unless explicitly enabled.
