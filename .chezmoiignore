@@ -97,4 +97,9 @@ workspace/DataRobot
 # .terraformrc (Terraform plugin cache) is only wanted on work machines.
 .terraformrc
 .local/bin/good-morning
+# firefighter-cli: shell functions plus the clone's .envrc and
+# .claude/settings.local.json (docs/work-dotfiles.md, "firefighter-cli").
+# The run_onchange_after_firefighter-cli script gates itself with `.work`.
+.shellrc.d/57-firefighter.sh
+workspace/firefighter-cli
 {{- end }}

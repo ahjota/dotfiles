@@ -1,0 +1,47 @@
+# ~/workspace/firefighter-cli/.envrc
+#
+# Managed by chezmoi (source: workspace/firefighter-cli/dot_envrc in the
+# dotfiles repo, work machines only). Edit it there, then run
+# `chezmoi apply ~/workspace/firefighter-cli/.envrc`; the run_onchange
+# script re-runs `direnv allow` for you.
+#
+# Loaded by direnv, either on `cd` into this clone or through
+# `direnv exec` (see the firefight/ffw/ffui functions in
+# ~/.shellrc.d/57-firefighter.sh). It supplies firefighter-cli's credentials
+# from 1Password and a few personal settings, so no .env file is needed.
+
+# Two 1Password accounts are signed in (work and personal). Pin the work one so
+# a change of the default account can never send these reads to the wrong place.
+export OP_ACCOUNT=datarobot.1password.com
+
+# ff_secret VAR ITEM: export VAR from the "credential" field of the 1Password
+# item ITEM in the Employee vault (a private vault). A value already set in the
+# environment wins, so a one-off override still works. A failed read only logs:
+# the variable stays unset, and `firefight doctor` then names the credential
+# that is missing instead of direnv failing the whole load.
+ff_secret() {
+	local var=$1 item=$2 val
+	if [ -n "${!var:-}" ]; then
+		return 0
+	fi
+	if val=$(op read "op://Employee/${item}/credential" 2>/dev/null) && [ -n "$val" ]; then
+		export "$var=$val"
+	else
+		log_error "firefighter-cli: could not read '${item}' from 1Password (locked, missing item, or wrong vault)"
+	fi
+}
+
+ff_secret HARNESS_PAT "alife ffwatch - Harness PAT"
+ff_secret PAGERDUTY_API_TOKEN "alife ffwatch - PagerDuty API Token"
+ff_secret CHRONOSPHERE_API_TOKEN "alife ffwatch - Chronosphere API Token"
+
+# Personal settings (documented in docs/guide/configuration.md in the clone).
+export FIREFIGHTER_LOG="$HOME/.local/state/alife-firefighter/firefight.log"
+export FIREFIGHTER_TIMEZONE=America/New_York
+export FIREFIGHTER_FILTERING=true
+# The watch session runs on Sonnet; the advisor model comes from
+# ~/.claude/settings.json (advisorModel). Needs the FIREFIGHTER_MODEL support
+# from datarobot/firefighter-cli#14.
+export FIREFIGHTER_MODEL=sonnet
+# FIREFIGHTER_ONCALL is deliberately unset: shift gating stays on because this
+# machine's owner is on the PagerDuty schedule.

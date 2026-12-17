@@ -1,0 +1,57 @@
+{{- if .work -}}
+#!/bin/sh
+# Install and pin datarobot/firefighter-cli in ~/workspace/firefighter-cli.
+# Work machines only (the whole script renders empty elsewhere, and chezmoi
+# skips an empty script). Runs after chezmoi has written the clone's .envrc and
+# .claude/settings.local.json, which is why this uses init + fetch + checkout
+# instead of `git clone`: clone refuses a non-empty directory.
+#
+# The tool holds PagerDuty and Harness write tokens and `main` changes daily,
+# so the checkout is pinned to one reviewed commit. To move it: read the
+# upstream diff, change `pin` below, and run `chezmoi apply`.
+#
+# The current pin is the head of datarobot/firefighter-cli PR #14, which adds
+# FIREFIGHTER_MODEL and descends from main at 7710a7e. Once #14 is merged,
+# re-pin to the merge commit.
+#
+# Re-runs when this file changes. The hash below is the .envrc's, so editing
+# the .envrc re-runs `direnv allow` too (direnv blocks a changed .envrc until
+# it is re-approved).
+# envrc: {{ include "workspace/firefighter-cli/dot_envrc" | sha256sum }}
+# settings: {{ include "workspace/firefighter-cli/dot_claude/settings.local.json" | sha256sum }}
+set -eu
+
+pin="ee5bba8fe87367c0a1d65dabacb5aa421bfb2e0a"
+dir="${HOME}/workspace/firefighter-cli"
+url="git@github.com:datarobot/firefighter-cli.git"
+
+mkdir -p "$dir"
+cd "$dir"
+
+# First run: turn the directory chezmoi created into a checkout of the repo.
+if [ ! -e .git ]; then
+	git init -q
+	git remote add origin "$url"
+fi
+
+# Move to the pinned commit only when it is not already checked out. A dirty
+# tracked file makes the checkout fail loudly rather than being overwritten.
+if [ "$(git rev-parse HEAD 2>/dev/null || true)" != "$pin" ]; then
+	git fetch -q origin "$pin"
+	git -c advice.detachedHead=false checkout -q --detach "$pin"
+fi
+
+# Install exactly what uv.lock says.
+if command -v uv >/dev/null 2>&1; then
+	uv sync --frozen -q
+else
+	echo "firefighter-cli: uv not found, skipped 'uv sync' (brew install uv)" >&2
+fi
+
+# Approve the chezmoi-written .envrc so `direnv exec` can load it.
+if command -v direnv >/dev/null 2>&1; then
+	direnv allow "$dir"
+else
+	echo "firefighter-cli: direnv not found, skipped 'direnv allow' (brew install direnv)" >&2
+fi
+{{- end }}

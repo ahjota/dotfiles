@@ -337,6 +337,8 @@ As of this writing, the repo uses:
   which chezmoi deploys literally as `~/encrypted_dot_claude/` raw
   ciphertext. The `.chezmoiignore` gate (Pattern 2) ensures non-work
   machines never attempt decryption.
+- **Pattern 2** plus 1Password (no encryption) for firefighter-cli; see the
+  "firefighter-cli" section below.
 - `{{- if .work }}` conditionals in `dot_zshrc.tmpl` for work shell setup
   (quantumrc, GPG, env script).
 
@@ -377,6 +379,59 @@ Resolution, using the same gate-flag mechanism as `gimps`:
 Never symlink these targets to `~/.agents/AGENTS.md` instead: gentle-ai's
 atomic writer fails closed on symlink targets (it refuses to read or
 write through symlinks), which breaks `gentle-ai install`/`sync`.
+
+## firefighter-cli (work machines)
+
+[datarobot/firefighter-cli](https://github.com/datarobot/firefighter-cli) is the
+on-call tool for the Buzok / GenAI SLA pages and the Notebooks (NBX) monitors. It
+replaces ffwatch in the daily routine. Everything below is gated on `.work`
+(Pattern 2) and uses no encryption: the tokens live in 1Password, never in this
+repo.
+
+| Piece | Source | Target |
+|---|---|---|
+| Credentials and settings | `workspace/firefighter-cli/dot_envrc` | `~/workspace/firefighter-cli/.envrc` |
+| Permission gate for watch sessions | `workspace/firefighter-cli/dot_claude/settings.local.json` | `~/workspace/firefighter-cli/.claude/settings.local.json` |
+| `firefight`, `ffw`, `ffui` functions | `dot_shellrc.d/57-firefighter.sh` | `~/.shellrc.d/57-firefighter.sh` |
+| Clone, pin, `uv sync`, `direnv allow` | `run_onchange_after_firefighter-cli.sh.tmpl` | (script) |
+
+**1Password items.** Account `datarobot.1password.com`, vault `Employee` (a
+private vault), item type API Credential, secret in the `credential` field. The
+titles all start with `alife ffwatch - ` so they are easy to search:
+
+- `alife ffwatch - Harness PAT`
+- `alife ffwatch - PagerDuty API Token` (a *user* token, so acks are attributed to you)
+- `alife ffwatch - Chronosphere API Token` (expires in about 30 days)
+
+The `.envrc` reads them with `op read` and pins `OP_ACCOUNT`, since a personal
+account is also signed in. If `op` is locked, the variables stay unset and
+`firefight doctor` names the missing credential.
+
+**Pin.** The tool holds PagerDuty and Harness write tokens and `main` changes
+daily, so the clone is checked out at one reviewed commit (`pin` in the run
+script). To move it: read the upstream diff, change `pin`, `chezmoi apply`. The
+current pin is the head of firefighter-cli PR #14 (`FIREFIGHTER_MODEL`); re-pin to
+the merge commit once it lands.
+
+**Watch sessions can write, so they are gated.** `task watch` starts Claude with
+`--permission-mode auto`. The upstream "do not re-run or ack" rule is only a
+prompt, so `settings.local.json` adds `permissions.ask` rules (honoured in auto
+mode; the prompt goes to the phone through Remote Control) for `firefight rerun`,
+`ack`, `resolve` and `note`, and for the Slack and Atlassian MCP write tools.
+
+**Daily routine.**
+
+- Morning: `good-morning` (runs `firefight doctor` and names whichever token
+  expired), then `firefight status`.
+- During the shift: `ffw` in a dedicated terminal tab. It holds off-shift pages
+  and starts a phone-readable Claude session on a page, an NBX service alert, a
+  burst of session pods, or PagerDuty going silent. Close the session to re-arm.
+- At the desk: `ffui`. On a page: `firefight pages`, then `firefight triage <n>`;
+  read the evidence lines before trusting the verdict.
+- Week one on Buzok / GenAI pipelines is triage-only: read their runbooks (pane 3
+  of `ffui`) before approving any re-run.
+- Weekly: the rotation filter resets Monday 00:00; mint a new Chronosphere token
+  before the old one expires.
 
 ## Encryption setup log
 

@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "ask": [
+      "Bash(firefight rerun *)",
+      "Bash(* firefight rerun *)",
+      "Bash(* firefight * rerun *)",
+      "Bash(task ff -- rerun *)",
+      "Bash(task ff -- * rerun *)",
+      "Bash(firefight ack *)",
+      "Bash(* firefight ack *)",
+      "Bash(* firefight * ack *)",
+      "Bash(task ff -- ack *)",
+      "Bash(task ff -- * ack *)",
+      "Bash(firefight resolve *)",
+      "Bash(* firefight resolve *)",
+      "Bash(* firefight * resolve *)",
+      "Bash(task ff -- resolve *)",
+      "Bash(task ff -- * resolve *)",
+      "Bash(firefight note *)",
+      "Bash(* firefight note *)",
+      "Bash(* firefight * note *)",
+      "Bash(task ff -- note *)",
+      "Bash(task ff -- * note *)",
+      "mcp__claude_ai_Slack__slack_send_message",
+      "mcp__claude_ai_Slack__slack_send_message_draft",
+      "mcp__claude_ai_Slack__slack_schedule_message",
+      "mcp__claude_ai_Slack__slack_create_canvas",
+      "mcp__claude_ai_Slack__slack_update_canvas",
+      "mcp__claude_ai_Atlassian_MCP__addOrEditJiraIssueComment",
+      "mcp__claude_ai_Atlassian_MCP__createJiraIssue",
+      "mcp__claude_ai_Atlassian_MCP__editJiraIssue",
+      "mcp__claude_ai_Atlassian_MCP__transitionJiraIssue",
+      "mcp__claude_ai_Atlassian_MCP__createConfluenceContent",
+      "mcp__claude_ai_Atlassian_MCP__updateConfluenceContent",
+      "mcp__claude_ai_Atlassian_MCP__executeWrite",
+      "mcp__claude_ai_Atlassian_MCP__executeDestructive"
+    ]
+  }
+}
