@@ -6,8 +6,10 @@
 #   1. AWS SSO sessions                          every SSO session found in
 #                                                ~/.aws/config; one login per
 #                                                session, only if expired
-#   2. ffwatch doctor                            credential presence report
-#   3. Live token probes                         Slack, Harness, Atlassian (acli)
+#   2. firefight doctor                          firefighter-cli: Harness,
+#                                                PagerDuty, Chronosphere tokens
+#                                                (read from 1Password via direnv)
+#   3. Live token probes                         Slack, Atlassian (acli)
 #   4. DataRobot CLI (`dr auth check`)           every profile from
 #                                                `dr auth profile list`, minus
 #                                                DR_PROFILE_EXCLUDE
@@ -59,9 +61,11 @@ confirm() {
 
 # --- secrets ----------------------------------------------------------------
 
-# Load KEY=VALUE pairs from the ffwatch secrets file without overriding
-# variables already set in the environment (same "shell wins" rule ffwatch
-# uses). Parsed line by line rather than sourced, so the file is never executed.
+# Load KEY=VALUE pairs from the ffwatch-era secrets file without overriding
+# variables already set in the environment ("shell wins"). It still supplies
+# SLACK_USER_TOKEN for the Slack probe below; firefighter-cli's own tokens come
+# from 1Password instead. Parsed line by line rather than sourced, so the file
+# is never executed.
 SECRETS_FILE="${HOME}/.config/datarobot/ffwatch/secrets.env"
 if [ -f "$SECRETS_FILE" ]; then
 	while IFS= read -r line || [ -n "$line" ]; do
@@ -161,15 +165,26 @@ $AWS_GROUPS
 EOF
 fi
 
-# --- 2. ffwatch doctor ------------------------------------------------------
+# --- 2. firefight doctor ----------------------------------------------------
 
-section "ffwatch doctor"
-if ! command -v ffwatch >/dev/null 2>&1; then
-	fail "ffwatch not found"
+# firefighter-cli runs only from its clone, with the credentials its .envrc reads
+# from 1Password (see ~/.shellrc.d/57-firefighter.sh). `doctor` probes every token
+# live, names the one that is broken, and exits non-zero on a failure, so it also
+# replaces the standalone Harness probe this script used to have.
+section "firefight doctor"
+FF_DIR="${HOME}/workspace/firefighter-cli"
+if ! command -v direnv >/dev/null 2>&1 || ! command -v uv >/dev/null 2>&1; then
+	fail "firefight: direnv or uv not found (brew install direnv uv)"
+elif [ ! -d "$FF_DIR/.git" ]; then
+	fail "firefight: no clone at $FF_DIR (run: chezmoi apply)"
 else
-	# Presence report only; the live probes below prove the tokens work.
-	ffwatch doctor 2>&1 | sed 's/^/  /'
-	pass "ffwatch doctor ran (review the credential rungs above)"
+	# A subshell keeps this script's working directory; direnv exec does not cd.
+	if ff_out=$(cd "$FF_DIR" && direnv exec . uv run firefight doctor 2>&1); then
+		pass "firefight doctor"
+	else
+		printf '%s\n' "$ff_out" | sed 's/^/  /'
+		fail "firefight doctor reported a broken check (see above)"
+	fi
 fi
 
 # --- 3. Live token probes ---------------------------------------------------
@@ -184,22 +199,6 @@ elif curl -fsS -m 15 -H "Authorization: Bearer $SLACK_USER_TOKEN" \
 	pass "slack token"
 else
 	fail "slack token rejected (refresh SLACK_USER_TOKEN in $SECRETS_FILE)"
-fi
-
-# Harness: a PAT is "pat.<accountId>.<tokenId>.<secret>" and goes in x-api-key,
-# the same scheme ffwatch's harness_client uses against /gateway.
-if [ -z "${HARNESS_TOKEN:-}" ]; then
-	fail "harness: HARNESS_TOKEN is empty (set it in $SECRETS_FILE)"
-else
-	acct=$(printf '%s' "$HARNESS_TOKEN" | cut -d. -f2)
-	code=$(curl -s -m 15 -o /dev/null -w '%{http_code}' \
-		-H "x-api-key: $HARNESS_TOKEN" \
-		"https://app.harness.io/gateway/ng/api/user/currentUser?accountIdentifier=${acct}")
-	case $code in
-		200) pass "harness token" ;;
-		401 | 403) fail "harness token rejected, HTTP $code (refresh HARNESS_TOKEN in $SECRETS_FILE)" ;;
-		*) fail "harness probe inconclusive, HTTP $code" ;;
-	esac
 fi
 
 # Atlassian: acli exits non-zero when its OAuth session is missing or expired.
