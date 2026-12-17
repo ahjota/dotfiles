@@ -1,0 +1,19 @@
+{{- /*
+Externals (https://www.chezmoi.io/reference/special-files/chezmoiexternal-format/).
+See docs/work-dotfiles.md Pattern 5b.
+
+`index .` instead of `.thefuckWorkRulesRepo`: a machine whose chezmoi.toml was
+written before the prompt existed has no such key, and a plain field access
+would fail the template instead of evaluating to empty.
+*/ -}}
+{{- $thefuckWorkRulesRepo := index . "thefuckWorkRulesRepo" -}}
+
+{{- if and .work $thefuckWorkRulesRepo }}
+# Work thefuck rules: a consumer checkout that chezmoi keeps pulled. Edit rules
+# in a separate working clone, never here. The rules are linked into
+# ~/.config/thefuck/rules by .chezmoiscripts/run_after_link-thefuck-work-rules.sh.tmpl.
+[".local/share/thefuck-work-rules"]
+    type = "git-repo"
+    url = {{ $thefuckWorkRulesRepo | quote }}
+    refreshPeriod = "24h"
+{{- end }}

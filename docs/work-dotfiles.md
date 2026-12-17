@@ -352,6 +352,15 @@ As of this writing, the repo uses:
   machines never attempt decryption.
 - `{{- if .work }}` conditionals in `dot_zshrc.tmpl` for work shell setup
   (quantumrc, GPG, env script).
+- **Patterns 1 and 5b** together for work-only thefuck rules. `chezmoi init`
+  prompts (work machines only) for the git URL of a rules repo and stores it
+  as `data.thefuckWorkRulesRepo` in the local config, so the public repo never
+  names it. `.chezmoiexternal.toml.tmpl` keeps a checkout at
+  `~/.local/share/thefuck-work-rules`, and
+  `.chezmoiscripts/run_after_link-thefuck-work-rules.sh.tmpl` symlinks its
+  `rules/*.py` into `~/.config/thefuck/rules/` (thefuck reads only that flat
+  directory). A blank answer disables both. Edit rules in a separate working
+  clone, not the checkout chezmoi pulls.
 
 Patterns 3 and 5 are documented for future use but not yet implemented.
 

@@ -1,0 +1,40 @@
+{{- $thefuckWorkRulesRepo := index . "thefuckWorkRulesRepo" -}}
+{{- if and .work $thefuckWorkRulesRepo -}}
+#!/usr/bin/env bash
+# Link the work thefuck rules into thefuck's user rules directory.
+#
+# thefuck only globs ~/.config/thefuck/rules/*.py (flat, no recursion, no extra
+# search path), so each rule from the work rules checkout needs its own symlink.
+# The checkout is maintained by .chezmoiexternal.toml.tmpl.
+#
+# Runs on every `chezmoi apply` (run_after_, not run_onchange_: the external's
+# contents cannot be hashed into this script). It is idempotent, never replaces
+# a real file of the same name, and prunes links whose rule was deleted upstream.
+# It never executes anything from the checkout.
+set -euo pipefail
+
+src="$HOME/.local/share/thefuck-work-rules/rules"
+dest="$HOME/.config/thefuck/rules"
+
+# The external has not been cloned (yet, or the clone failed): nothing to do.
+[ -d "$src" ] || exit 0
+mkdir -p "$dest"
+
+for rule in "$src"/*.py; do
+  [ -e "$rule" ] || continue
+  target="$dest/$(basename "$rule")"
+  if [ -e "$target" ] && [ ! -L "$target" ]; then
+    echo "thefuck work rules: $target is a real file, not linking $rule" >&2
+    continue
+  fi
+  ln -sfn "$rule" "$target"
+done
+
+# Drop dangling links that point into the checkout.
+for link in "$dest"/*.py; do
+  [ -L "$link" ] || continue
+  case "$(readlink "$link")" in
+    "$src"/*) [ -e "$link" ] || rm -f "$link" ;;
+  esac
+done
+{{- end }}
