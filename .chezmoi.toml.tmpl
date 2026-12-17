@@ -17,6 +17,12 @@
 {{- $artifactoryHost = promptStringOnce . "artifactoryHost" "DataRobot Artifactory hostname" -}}
 {{- end -}}
 
+{{/* Git URL of an optional repo of work-related thefuck rules. Asked only on work machines; a blank answer disables the feature. The URL is kept in the local config only (docs/work-dotfiles.md Pattern 1), so the public repo never names it. Consumed by .chezmoiexternal.toml.tmpl and .chezmoiscripts/run_after_link-thefuck-work-rules.sh.tmpl. */}}
+{{- $thefuckWorkRulesRepo := "" -}}
+{{- if $isWorkMachine -}}
+{{- $thefuckWorkRulesRepo = promptStringOnce . "thefuckWorkRulesRepo" "Are you using nvbn/thef_ck? Do you have a repo of work-related rules to pull from? Git URL please (blank to skip)." -}}
+{{- end -}}
+
 {{/* Probe the major version of the bash found in PATH (macOS ships 3.2, Fedora 4.0+). 0 means bash is absent. This runs only at `chezmoi init` time; the result is persisted as data.bashMajor below. */}}
 {{- $bashMajor := 0 -}}
 {{- if lookPath "bash" -}}
@@ -55,6 +61,9 @@ gentleAi = {{ $isGentleAiMachine }}
 # TODO artifactory does not need to live here; this is a work-related
 # data field.
 artifactoryHost = {{ $artifactoryHost | quote }}
+# Git URL of the work thefuck rules repo ("" = not used). See
+# .chezmoiexternal.toml.tmpl.
+thefuckWorkRulesRepo = {{ $thefuckWorkRulesRepo | quote }}
 # Major version of the bash in PATH at `chezmoi init` time (0 if bash is
 # absent). Kept for future bash-version-specific logic; nothing consumes
 # it yet. Re-run `chezmoi init` to refresh after upgrading bash.
