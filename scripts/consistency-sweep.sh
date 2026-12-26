@@ -208,12 +208,7 @@ if [ -n "$tmpl_files" ]; then
                 fi
                 ;;
             zsh)
-                if [ "$have_shellcheck" -eq 1 ]; then
-                    # No native zsh dialect; run as sh to catch cross-shell
-                    # issues, but record under a distinct check name so the
-                    # issue body is accurate.
-                    run_check "$t" "shellcheck(sh)" shellcheck --severity="$shellcheck_severity" -s sh "$rendered"
-                fi
+                # No shellcheck zsh dialect exists, so only run zsh -n.
                 if [ "$have_zsh" -eq 1 ]; then
                     run_check "$t" "zsh -n" zsh -n "$rendered"
                 else

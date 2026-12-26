@@ -1,0 +1,5 @@
+# list former dotfiles that were really, really
+# annoying. maybe remove these entries once they
+# are completely gone?
+.shellrc.d/10-droid.sh
+.shellrc.d/10-droid-bash3.sh
