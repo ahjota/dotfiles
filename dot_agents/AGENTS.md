@@ -10,6 +10,10 @@ Some projects BAN LLM/agent-authored contributions outright. Concrete example: t
 
 If a repository's policy prohibits or restricts LLM/agent contributions: DO NOTHING in that repository. Do not open the issue or PR, do not comment, and do not draft or "prepare" text for the user to paste — drafting IS making the contribution. Report the policy to the user and stop.
 
+## Privilege prompts (ALWAYS)
+
+Override default behavior: Before triggering ANY command that will raise a privilege prompt for the user (pkexec, polkit auth dialogs, sudo needing a password, GUI auth popups), explain it FIRST in a separate message before running it: what the command does, exactly which file or system state it touches, and why the change is needed. Never retry a dismissed or failed privilege prompt without re-explaining it. A prompt the user cannot connect to an action is noise — and noise trains them to approve blindly. Prefer giving the user the command to run in their own terminal when the change is not urgent.
+
 ## Development
 
 Override default behavior: Always produce a git commit that explains the changeset after any substantive code change, without waiting for explicit request. Use the [Conventional Commits specification](https://www.conventionalcommits.org/en/v1.0.0/#specification) for commit messages. Be descriptive in the message.
