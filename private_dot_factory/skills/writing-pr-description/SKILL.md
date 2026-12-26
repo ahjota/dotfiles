@@ -1,4 +1,9 @@
 
+---
+name: writing-pr-description
+description: Generate a pull request description from the current branch's changeset using the project's PR template. Use when the user asks to draft or write a PR description.
+---
+
 # Writing PR Description
 
 ## Overview
