@@ -1,4 +1,3 @@
-
 ---
 name: writing-pr-description
 description: Generate a pull request description from the current branch's changeset using the project's PR template. Use when the user asks to draft or write a PR description.
@@ -59,7 +58,7 @@ Auto-include Mermaid when diff modifies data retrieval/caching, API shapes, even
 #### TESTING — direct table, no preamble
 
 | Test name | What it verifies |
-|---|---|
+| --------- | ---------------- |
 
 Include new and significantly modified tests. Mention test runner if non-obvious (e.g. `task test`).
 
