@@ -1,3 +1,8 @@
+---
+name: review-guidelines
+description: Review code changes for concrete bugs, security issues, and correctness problems. Use when reviewing pull requests, branch diffs, or validation results.
+---
+
 <!-- .factory/skills/review-guidelines/SKILL.md -->
 <!--
   Review guidelines injected into all droid-action review prompts (code
